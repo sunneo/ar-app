@@ -12,11 +12,13 @@ assert.equal(at(400, 'cat'), false, 'a second code in the same frame is ignored'
 assert.equal(at(600, 'dog'), false);
 assert.equal(at(2500, 'cat'), true, 'switches once the first is gone');
 assert.equal(at(9000, 'cat'), true, 'shown again after it left the view');
-assert.equal(gate.firstTime('tts:dog'), true);
-assert.equal(gate.firstTime('tts:dog'), false, 'not spoken twice');
+assert.equal(gate.shouldSpeak('tts:cat'), true);
+assert.equal(gate.shouldSpeak('tts:cat'), false, 'same one is not repeated');
+assert.equal(gate.shouldSpeak('tts:dog'), true);
+assert.equal(gate.shouldSpeak('tts:cat'), true, 'switching back speaks again');
 gate.reset();
 assert.equal(at(9100, 'dog'), true);
-assert.equal(gate.firstTime('tts:dog'), false, 'reset keeps the spoken memory');
+assert.equal(gate.shouldSpeak('tts:cat'), false, 'reset keeps the last spoken one');
 const square = (x, text) => ({ text, corners: [[x, 0], [x + 2, 0], [x + 2, 2], [x, 2]].map(([px, py]) => ({ x: px, y: py })) });
 assert.equal(pickCentered([square(0, 'a'), square(48, 'b'), square(90, 'c')], 100, 2).text, 'b');
 assert.equal(pickCentered([], 100, 100), null);

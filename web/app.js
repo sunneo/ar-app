@@ -33,11 +33,11 @@ async function getAR() {
   return arPromise;
 }
 
-// key：朗讀內容的代號；同一內容只自動播一次，之後按「再念一次」
+// key：朗讀內容的代號；換到不同內容才自動播，同一個按「再念一次」
 function setReplay(fn, key) {
   replay = fn;
   replayBtn.hidden = !fn;
-  if (fn && gate.firstTime(key)) fn();
+  if (fn && gate.shouldSpeak(key)) fn();
 }
 
 async function handle(input, corners = null) {

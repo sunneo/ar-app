@@ -50,7 +50,7 @@ successful detection; `corners` = `[{x,y}×4]` (top-left, top-right, bottom-righ
 Use `BarcodeDetector` if it supports `qr_code`, else global `jsQR` (canvas, downscale to max 640 wide, scale corners back).
 No overlapping detections; stop() is final until start() is called again.
 With several codes in one frame only the one nearest the centre is reported. `scangate.js` debounces the results and
-auto-plays each word/audio only once per page load (the replay button repeats it).
+auto-plays a word/audio only when it differs from the last one played (the replay button repeats it).
 
 ## motion.js
 `frameDiff(a, b)` -> mean absolute difference (0..255) of two equal-length grayscale arrays.
