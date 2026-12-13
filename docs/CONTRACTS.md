@@ -49,6 +49,8 @@ the browser exposes no `focusMode` capability (e.g. iOS Safari). `screenToVideoN
 successful detection; `corners` = `[{x,y}×4]` (top-left, top-right, bottom-right, bottom-left) in video pixel coords.
 Use `BarcodeDetector` if it supports `qr_code`, else global `jsQR` (canvas, downscale to max 640 wide, scale corners back).
 No overlapping detections; stop() is final until start() is called again.
+With several codes in one frame only the one nearest the centre is reported. `scangate.js` debounces the results and
+auto-plays each word/audio only once per page load (the replay button repeats it).
 
 ## motion.js
 `frameDiff(a, b)` -> mean absolute difference (0..255) of two equal-length grayscale arrays.
@@ -57,10 +59,16 @@ No overlapping detections; stop() is final until start() is called again.
 than `threshold` for `idleMs`, call `onIdle()` once and stop. `poke()` resets the timer.
 
 ## ar.js
-`async createAR({canvas, video, modelBase = './models/'})` -> `{show(id), hide(), updateAnchor(corners|null), dispose()}`.
+`async createAR({canvas, video, modelBase = './models/', onFloatingChange})` -> `{show(id), hide(), updateAnchor(corners|null), attach(), dispose()}`.
 three.js (import `'three'`, `'three/addons/...'`; importmap is in index.html), transparent canvas over the video.
 The video is shown with `object-fit: cover`: with `s = max(cw/vw, ch/vh)`, `screen = video*s + ((cw - vw*s)/2, (ch - vh*s)/2)`.
 `updateAnchor(corners)` places the character standing on the QR code, sized by the QR width, smoothed; `null` keeps the
 last position (screen centre if never anchored). `show(id)` loads `models/<id>.glb` if it exists (play its first animation),
 else an ORIGINAL procedural cartoon character (not resembling any existing franchise character) with idle animation.
-Interaction: tap character = wave/jump with a short sound-free reaction; drag = rotate; pinch = scale.
+Interaction: tap character = wave/jump; drag = lift it off the QR and leave it floating (drop it back on the QR, or call
+`attach()`, to re-anchor); two fingers = scale + twist to turn. `show` with the id already on screen keeps position/state.
+
+## pose.js (pure)
+`qrRotation(corners, {vw,vh}, up)` -> model->view rotation as columns `[X,Y,Z]` (null if degenerate): standing on a flat
+QR, upright and facing out on a vertical one. `deviceMatrix(alpha,beta,gamma,screenAngle)` -> view->world. ar.js uses the
+QR pose while the code is seen, and DeviceOrientation to keep the pose (and a floating character's place) world-fixed.

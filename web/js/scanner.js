@@ -4,6 +4,15 @@
 
 const JSQR_MAX_WIDTH = 640;
 
+// 同框有多個 QR 時，只取最靠近畫面中央（瞄準框）的那一個
+export function pickCentered(codes, width, height) {
+  const off = (c) => Math.hypot(
+    c.corners.reduce((s, p) => s + p.x, 0) / 4 - width / 2,
+    c.corners.reduce((s, p) => s + p.y, 0) / 4 - height / 2,
+  );
+  return codes.reduce((best, c) => (!best || off(c) < off(best) ? c : best), null);
+}
+
 function makeBarcodeDetector() {
   if (typeof globalThis.BarcodeDetector !== 'function') return null;
   try {
@@ -74,8 +83,8 @@ export function createScanner({ video, onCode, intervalMs = 200 } = {}) {
       detector = null; // BarcodeDetector 出錯就改用 jsQR
     }
     if (myGen !== gen || !running) return;
-    for (const r of found) {
-      if (myGen !== gen || !running) return;
+    const r = pickCentered(found, video.videoWidth, video.videoHeight);
+    if (r) {
       try { onCode(r.text, r.corners); } catch (_) { /* 呼叫端的錯誤不影響掃描迴圈 */ }
     }
     if (myGen !== gen || !running) return;

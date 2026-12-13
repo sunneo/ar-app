@@ -5,11 +5,12 @@ import { explain } from './js/dict.js';
 import { createSpeaker } from './js/speech.js';
 import { startCamera, stopCamera, focusAt } from './js/camera.js';
 import { createScanner } from './js/scanner.js';
+import { createScanGate } from './js/scangate.js';
 import { createIdleWatcher } from './js/motion.js';
 
 const $ = (id) => document.getElementById(id);
 const video = $('video'), overlay = $('overlay'), caption = $('caption');
-const replayBtn = $('replay'), openBtn = $('open'), closeArBtn = $('close-ar');
+const replayBtn = $('replay'), openBtn = $('open'), closeArBtn = $('close-ar'), attachBtn = $('attach');
 
 // 404.html 把 /ar-app/qrcode/... 轉成 ?p=...；模組路徑都是相對的，所以留在根目錄即可
 const initial = pageInput(window.location);
@@ -21,18 +22,22 @@ const show = (text) => { caption.textContent = text; caption.hidden = !text; };
 const speaker = createSpeaker({ endpoint, onError: show });
 
 let replay = null, openUrl = null, arPromise = null, arOn = false;
-let lastCode = null, lastSeen = 0, running = false, starting = false, pending = initial, ticket = 0;
+const gate = createScanGate();
+let running = false, starting = false, pending = initial, ticket = 0;
 
 async function getAR() {
   // three.js 只在需要時載入
-  arPromise ||= import('./js/ar.js').then((m) => m.createAR({ canvas: $('ar'), video }));
+  arPromise ||= import('./js/ar.js').then((m) => m.createAR({
+    canvas: $('ar'), video, onFloatingChange: (on) => { attachBtn.hidden = !on; },
+  }));
   return arPromise;
 }
 
-function setReplay(fn) {
+// key：朗讀內容的代號；同一內容只自動播一次，之後按「再念一次」
+function setReplay(fn, key) {
   replay = fn;
   replayBtn.hidden = !fn;
-  if (fn) fn();
+  if (fn && gate.firstTime(key)) fn();
 }
 
 async function handle(input, corners = null) {
@@ -47,10 +52,10 @@ async function handle(input, corners = null) {
     const zh = await explain(target.text, { zh: target.zh, online: config.onlineDictionary });
     if (mine !== ticket) return;
     show(zh ? `${target.text}\n${zh}` : `${target.text}\n（查不到中文解釋）`);
-    setReplay(() => speaker.speakScript(target.text, zh));
+    setReplay(() => speaker.speakScript(target.text, zh), `tts:${target.text.toLowerCase()}`);
   } else if (target.type === 'audio') {
     show('播放聲音');
-    setReplay(() => speaker.playAudio(target.url));
+    setReplay(() => speaker.playAudio(target.url), `audio:${target.url}`);
   } else if (target.type === 'ar') {
     setReplay(null);
     try {
@@ -60,7 +65,7 @@ async function handle(input, corners = null) {
       arOn = true;
       document.body.classList.add('ar-on');
       closeArBtn.hidden = false;
-      show('點角色互動，拖曳旋轉，兩指縮放');
+      show('點角色互動，拖曳拔起來移動，兩指縮放、旋轉');
     } catch (err) {
       arPromise = null;
       show('3D 角色載入失敗：' + err.message);
@@ -82,14 +87,10 @@ async function handle(input, corners = null) {
 }
 
 function onCode(text, corners) {
-  const now = Date.now();
-  const changed = text !== lastCode;
-  const isNew = changed || now - lastSeen > 3000;
-  lastCode = text;
-  lastSeen = now;
+  const changed = text !== gate.current();
   // 只有新的 QR 才算「有動靜」；一直對著同一個不動的 QR，30 秒後照樣休眠
-  if (isNew) { if (changed) idle.poke(); handle(text, corners); }
-  else if (arOn && parseTarget(text)?.type !== 'url') arPromise?.then((ar) => ar.updateAnchor(corners));
+  if (gate.accept(text)) { if (changed) idle.poke(); handle(text, corners); }
+  else if (text === gate.current() && arOn && parseTarget(text)?.type !== 'url') arPromise?.then((ar) => ar.updateAnchor(corners));
 }
 
 const scanner = createScanner({ video, onCode });
@@ -101,14 +102,20 @@ function sleep(message) {
   idle.stop();
   stopCamera(video);
   closeAr();
-  lastCode = null;
+  gate.reset();
   overlay.textContent = message;
   overlay.hidden = false;
+}
+
+// iOS 要在點擊當下詢問，才讀得到陀螺儀
+function requestMotion() {
+  globalThis.DeviceOrientationEvent?.requestPermission?.().catch(() => { /* 不給就只用 QR */ });
 }
 
 async function wake() {
   if (starting || running) return;
   starting = true;
+  requestMotion();
   speaker.unlock();
   overlay.textContent = '啟動攝影機…';
   // 帶參數進站時，先念（不需要等攝影機）
@@ -141,6 +148,7 @@ function closeAr() {
   show('');
 }
 closeArBtn.addEventListener('click', closeAr);
+attachBtn.addEventListener('click', () => { idle.poke(); arPromise?.then((ar) => ar.attach()); });
 $('ar').addEventListener('pointerdown', () => idle.poke());
 
 // 點一下畫面對焦（拖曳、兩指縮放不算）
