@@ -147,7 +147,7 @@ export async function createAR({ canvas, video, modelBase = './models/' }) {
   }
 
   function defaultTarget() {
-    return { x: cw / 2, y: ch * 0.6, h: clamp(Math.min(cw, ch) * 0.45, HEIGHT_MIN_PX, ch * 0.9) };
+    return { x: cw / 2, y: ch * 0.6, h: clamp(Math.min(cw, ch) * 0.45, HEIGHT_MIN_PX, ch * 0.6) };
   }
 
   function tick(dt) {
@@ -270,7 +270,7 @@ export async function createAR({ canvas, video, modelBase = './models/' }) {
     const x = pts.reduce((s, p) => s + p.x, 0) / 4;
     const y = pts.reduce((s, p) => s + p.y, 0) / 4;
     const qrWidth = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
-    target = { x, y, h: clamp(qrWidth * 2.2, HEIGHT_MIN_PX, ch * 0.9) };
+    target = { x, y, h: clamp(qrWidth * 2.2, HEIGHT_MIN_PX, ch * 0.6) };
     ensureLoop();
   }
 

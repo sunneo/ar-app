@@ -83,11 +83,12 @@ async function handle(input, corners = null) {
 
 function onCode(text, corners) {
   const now = Date.now();
-  const isNew = text !== lastCode || now - lastSeen > 3000;
+  const changed = text !== lastCode;
+  const isNew = changed || now - lastSeen > 3000;
   lastCode = text;
   lastSeen = now;
   // 只有新的 QR 才算「有動靜」；一直對著同一個不動的 QR，30 秒後照樣休眠
-  if (isNew) { idle.poke(); handle(text, corners); }
+  if (isNew) { if (changed) idle.poke(); handle(text, corners); }
   else if (arOn && parseTarget(text)?.type !== 'url') arPromise?.then((ar) => ar.updateAnchor(corners));
 }
 
