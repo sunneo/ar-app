@@ -18,9 +18,13 @@
     #list { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
     #list li { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: #222; border-radius: 10px; padding: 8px 12px; overflow-wrap: anywhere; }
     #list button { padding: 4px 10px; flex: none; }
+    #models { display: grid; gap: 8px; }
+    #models .chip { padding: 6px 12px; }
+    [hidden] { display: none !important; }
     #preview { display: grid; gap: 12px; }
     #preview canvas { width: 100%; height: auto; }
   </style>
+  <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }</script>
   <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
 </head>
@@ -29,6 +33,7 @@
     <a href="./">← 回首頁</a>
     <h1>QR code 產生器</h1>
     <div class="row"><label for="type">類型</label><select id="type"></select></div>
+    <div id="models" hidden></div>
     <textarea id="input" rows="4"></textarea>
     <div class="row"><button id="add" type="button">加入清單</button></div>
     <div class="row">清單（<span id="count">0</span>）<button id="clear" type="button">清空</button></div>

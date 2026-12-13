@@ -1,6 +1,8 @@
 // web/js/ar.js — 以 three.js (WebGL) 把 3D 角色疊在攝影機畫面上。
 // 本檔頂層不 import three（只在 createAR 內動態載入），所以 videoToScreen 可直接在 Node 測試。
 
+import { buildModel } from './models.js';
+
 const MODEL_ID_RE = /^[A-Za-z0-9._-]{1,64}$/;
 const HEIGHT_MIN_PX = 60;
 const JUMP_SECONDS = 0.6;
@@ -28,7 +30,8 @@ function fitToUnit(THREE, obj) {
   obj.position.z -= center.z;
   const pivot = new THREE.Group();
   pivot.add(obj);
-  pivot.scale.setScalar(1 / Math.max(size.y, 1e-6));
+  // 寬扁的模型（車、海、三人組）以寬度為準，才不會超出畫面
+  pivot.scale.setScalar(1 / Math.max(size.y, size.x, 1e-6));
   return pivot;
 }
 
@@ -146,8 +149,10 @@ export async function createAR({ canvas, video, modelBase = './models/' }) {
     camera.updateProjectionMatrix();
   }
 
+  const maxSize = () => Math.min(ch * 0.6, cw * 0.85);
+
   function defaultTarget() {
-    return { x: cw / 2, y: ch * 0.6, h: clamp(Math.min(cw, ch) * 0.45, HEIGHT_MIN_PX, ch * 0.6) };
+    return { x: cw / 2, y: ch * 0.6, h: clamp(Math.min(cw, ch) * 0.6, HEIGHT_MIN_PX, maxSize()) };
   }
 
   function tick(dt) {
@@ -161,11 +166,14 @@ export async function createAR({ canvas, video, modelBase = './models/' }) {
       cur.y += (goal.y - cur.y) * k;
       cur.h += (goal.h - cur.h) * k;
     }
-    holder.position.set(cur.x, ch - cur.y, 0);
+    // 腳下的位置往下挪，高的角色頭部才不會超出畫面上緣（留給字幕）
+    const footY = Math.max(cur.y, Math.min(cur.h * userScale + 64, ch));
+    holder.position.set(cur.x, ch - footY, 0);
     holder.scale.setScalar(cur.h * userScale);
 
     if (!current) return;
-    const { pivot, rightArm, mixer } = current;
+    const { pivot, arm, armBase, mixer, update } = current;
+    update?.(clock);
     pivot.rotation.y = yaw;
     let lift = Math.sin(clock * 2) * 0.01; // 待機上下浮動
     if (jumpT >= 0) {
@@ -175,11 +183,11 @@ export async function createAR({ canvas, video, modelBase = './models/' }) {
       else lift += Math.sin(p * Math.PI) * 0.35;
     }
     pivot.position.y = lift;
-    if (rightArm) {
+    if (arm) {
       if (waveT >= 0) {
         waveT += dt;
-        if (waveT >= WAVE_SECONDS) { waveT = -1; rightArm.rotation.z = 0.15; }
-        else rightArm.rotation.z = 2.6 + Math.sin(waveT * 12) * 0.35;
+        if (waveT >= WAVE_SECONDS) { waveT = -1; arm.rotation.z = armBase; }
+        else arm.rotation.z = Math.sign(armBase) * (2.4 + Math.sin(waveT * 12) * 0.35);
       }
     }
     mixer?.update(dt);
@@ -213,10 +221,12 @@ export async function createAR({ canvas, video, modelBase = './models/' }) {
     const gltf = await loader.loadAsync(url).catch(() => null);
     if (gltf?.scene) {
       const pivot = fitToUnit(THREE, gltf.scene);
-      return { pivot, rightArm: null, clips: gltf.animations || [], procedural: false };
+      return { pivot, clips: gltf.animations || [], procedural: false };
     }
-    const { obj, rightArm } = buildRobot(THREE);
-    return { pivot: fitToUnit(THREE, obj), rightArm, clips: [], procedural: true };
+    // 內建可愛模型；清單沒有的代號用小機器人
+    const made = buildModel(THREE, id) || buildRobot(THREE);
+    const { obj, update, arm = made.rightArm } = made;
+    return { pivot: fitToUnit(THREE, obj), arm, armBase: arm?.rotation.z, update, clips: [], procedural: true };
   }
 
   function replaceCurrent(next) {
@@ -270,7 +280,7 @@ export async function createAR({ canvas, video, modelBase = './models/' }) {
     const x = pts.reduce((s, p) => s + p.x, 0) / 4;
     const y = pts.reduce((s, p) => s + p.y, 0) / 4;
     const qrWidth = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
-    target = { x, y, h: clamp(qrWidth * 2.2, HEIGHT_MIN_PX, ch * 0.6) };
+    target = { x, y, h: clamp(qrWidth * 2.2, HEIGHT_MIN_PX, maxSize()) };
     ensureLoop();
   }
 

@@ -1,4 +1,5 @@
 import { TYPES, buildItem, layoutPages, PAGE_W, PAGE_H } from './js/genlib.js';
+import { CATALOG } from './js/models.js';
 
 const $ = (id) => document.getElementById(id);
 const KEY = 'qrItems';
@@ -85,7 +86,7 @@ function fitText(ctx, text, maxWidth) {
   return `${s}…`;
 }
 
-function drawPage(cells) {
+function drawPage(cells, pictures) {
   const canvas = document.createElement('canvas');
   canvas.width = PAGE_W;
   canvas.height = PAGE_H;
@@ -97,8 +98,18 @@ function drawPage(cells) {
   for (const { index, x, y, w, h } of cells) {
     const item = items[index];
     const font = Math.round(Math.min(w * 0.07, 64));
-    const size = Math.min(w, h - font * 2.4) * 0.94;
-    const top = y + (h - size - font * 1.8) / 2;
+    // 3D 角色多一張圖：圖、QR、文字由上而下
+    const picture = pictures.get(item.id);
+    const pic = picture ? Math.min(w * 0.6, h * 0.36) : 0;
+    const size = Math.min(w, h - pic - font * 2.4) * 0.94;
+    const top = y + (h - pic - size - font * 1.8) / 2 + pic;
+    if (picture) {
+      ctx.fillStyle = '#e8f1fc';
+      ctx.beginPath();
+      ctx.arc(x + w / 2, top - pic / 2, pic * 0.48, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.drawImage(picture, x + (w - pic) / 2, top - pic, pic, pic);
+    }
     drawQr(ctx, item.content, x + (w - size) / 2, top, size);
     ctx.fillStyle = '#000';
     ctx.font = `${font}px system-ui, "Noto Sans TC", "Microsoft JhengHei", sans-serif`;
@@ -109,10 +120,29 @@ function drawPage(cells) {
   return canvas;
 }
 
-function generate() {
+// 清單裡的 3D 角色拍成圖；three.js 載不到時就只印 QR 和文字
+async function loadPictures() {
+  const pictures = new Map();
+  const ids = [...new Set(items.map((item) => item.id).filter(Boolean))];
+  if (!ids.length) return pictures;
+  try {
+    const { snapshots } = await import('./js/thumbs.js');
+    const loading = [];
+    await snapshots(ids, 320, (id, url) => {
+      const img = new Image();
+      img.src = url;
+      loading.push(img.decode().then(() => pictures.set(id, img)));
+    });
+    await Promise.all(loading);
+  } catch (err) { console.warn('[qr] 無法產生角色圖片', err); }
+  return pictures;
+}
+
+async function generate() {
   if (!window.qrcode) { message('QR 函式庫載入失敗，請檢查網路後重新整理'); return; }
   try {
-    const pages = layoutPages(items.length, Number($('per-page').value)).map(drawPage);
+    const pictures = await loadPictures();
+    const pages = layoutPages(items.length, Number($('per-page').value)).map((cells) => drawPage(cells, pictures));
     $('preview').replaceChildren(...pages);
     $('download').disabled = false;
     message(`已產生 ${items.length} 個 QR code，共 ${pages.length} 頁`);
@@ -134,12 +164,46 @@ function download() {
 
 window.qrcode && (window.qrcode.stringToBytes = window.qrcode.stringToBytesFuncs['UTF-8']);
 $('type').replaceChildren(...Object.entries(TYPES).map(([value, t]) => new Option(t.name, value)));
-const hint = () => { $('input').placeholder = TYPES[$('type').value].hint; };
+function addModel(id) {
+  items.push(toItem('ar', id));
+  message(`已加入 ${items[items.length - 1].label}`);
+  changed();
+}
+
+function renderModels() {
+  const groups = new Map();
+  for (const m of CATALOG) {
+    if (!groups.has(m.group)) groups.set(m.group, []);
+    groups.get(m.group).push(m);
+  }
+  $('models').replaceChildren(...[...groups].map(([name, list]) => {
+    const row = document.createElement('div');
+    row.className = 'row';
+    const title = document.createElement('span');
+    title.textContent = name;
+    row.append(title, ...list.map((m) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'chip';
+      b.textContent = m.zh;
+      b.title = m.id;
+      b.addEventListener('click', () => addModel(m.id));
+      return b;
+    }));
+    return row;
+  }));
+}
+
+const hint = () => {
+  $('input').placeholder = TYPES[$('type').value].hint;
+  $('models').hidden = $('type').value !== 'ar';
+};
 $('type').addEventListener('change', hint);
 $('add').addEventListener('click', add);
 $('clear').addEventListener('click', () => { if (window.confirm('清空整個清單？')) { items = []; changed(); } });
 $('generate').addEventListener('click', generate);
 $('per-page').addEventListener('change', () => { if ($('preview').children.length) generate(); });
 $('download').addEventListener('click', download);
+renderModels();
 hint();
 renderList();

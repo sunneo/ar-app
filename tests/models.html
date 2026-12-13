@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>模型圖鑑（測試頁）</title>
+<style>body{margin:0;background:#445;font-family:system-ui}canvas{display:block}</style>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }</script>
+<canvas id="c"></canvas>
+<script type="module">
+  // ?from=0&n=8&yaw=0.3 ；一個 renderer 用 scissor 畫格子
+  import * as THREE from 'three';
+  import { CATALOG, buildModel } from '../web/js/models.js';
+  const q = new URLSearchParams(location.search);
+  const list = CATALOG.slice(+q.get('from') || 0).slice(0, +q.get('n') || CATALOG.length);
+  const cols = +q.get('cols') || 4, size = +q.get('size') || 190;
+  const rows = Math.ceil(list.length / cols);
+  const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, preserveDrawingBuffer: true });
+  renderer.setSize(cols * size, rows * size);
+  renderer.setScissorTest(true);
+  list.forEach((m, i) => {
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(i % 2 ? 0x556070 : 0x4a5362);
+    scene.add(new THREE.AmbientLight(0xffffff, 0.9));
+    const key = new THREE.DirectionalLight(0xffffff, 1.6);
+    key.position.set(0.5, 1, 1.5);
+    scene.add(key);
+    const { obj, update } = buildModel(THREE, m.id);
+    update?.(0.7);
+    obj.rotation.y = +q.get('yaw') || 0;
+    scene.add(obj);
+    const box = new THREE.Box3().setFromObject(obj);
+    const c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3());
+    const half = Math.max(s.x, s.y) * 0.56;
+    const cam = new THREE.OrthographicCamera(-half, half, half, -half, 0.1, 100);
+    cam.position.set(c.x, c.y, 20);
+    const x = (i % cols) * size, y = (rows - 1 - Math.floor(i / cols)) * size;
+    renderer.setViewport(x, y, size, size);
+    renderer.setScissor(x, y, size, size);
+    renderer.render(scene, cam);
+  });
+  document.title = 'done';
+</script>

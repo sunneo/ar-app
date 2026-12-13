@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from './lib.mjs';
 import { parseTarget } from '../web/js/router.js';
 import { buildItem, layoutPages, PAGE_W, PAGE_H } from '../web/js/genlib.js';
+import { CATALOG, findModel } from '../web/js/models.js';
 
 const base = 'https://x.github.io/ar-app/';
 
@@ -28,4 +29,11 @@ test('gen: 版面分頁且不超出紙張', () => {
   assert.deepEqual(pages.map((p) => p.length), [12, 1]);
   for (const c of pages.flat()) assert.ok(c.x >= 0 && c.y >= 0 && c.x + c.w <= PAGE_W && c.y + c.h <= PAGE_H);
   assert.equal(layoutPages(0, 6).length, 0);
+});
+
+test('models: 清單代號都合法、別名找得到、QR 內容解得回', () => {
+  assert.equal(new Set(CATALOG.map((m) => m.id)).size, CATALOG.length);
+  for (const m of CATALOG) assert.equal(parseTarget(buildItem('ar', m.id, base).content).id, m.id);
+  assert.equal(findModel('roost').id, 'rooster');
+  assert.equal(findModel('constructor'), null);
 });
