@@ -11,3 +11,6 @@ body.ar-on #ring { display: none; }
 #actions { position: fixed; left: 0; right: 0; bottom: calc(24px + env(safe-area-inset-bottom)); display: flex; justify-content: center; gap: 12px; pointer-events: none; }
 #actions button { pointer-events: auto; font-size: 1.1rem; padding: 12px 20px; border: 0; border-radius: 999px; background: #fff; color: #111; }
 #overlay { position: fixed; inset: 0; width: 100%; border: 0; background: rgba(0,0,0,.85); color: #fff; font-size: 1.5rem; padding: 24px; white-space: pre-line; }
+#overlay { z-index: 1; }
+/* 攝影機關閉或啟動失敗時，字幕與按鈕（例如再念一次）仍要按得到 */
+#caption, #actions { z-index: 2; }
