@@ -1,0 +1,8 @@
+# 只有在想用 wrangler CLI 部署時才需要這個檔；用 Cloudflare Dashboard 貼上程式碼的話可以忽略。
+name = "ar-app-edge-tts"
+main = "worker.js"
+compatibility_date = "2024-09-23"
+
+[vars]
+# 允許呼叫這個 Worker 的網站來源（逗號分隔，不要結尾斜線）
+ALLOWED_ORIGINS = "https://sunneo.github.io"
