@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+  <title>AR 掃描器</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="importmap">
+  { "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  } }
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+</head>
+<body>
+  <video id="video" playsinline muted autoplay></video>
+  <canvas id="ar"></canvas>
+  <div id="ring" aria-hidden="true"><div></div></div>
+  <div id="caption" role="status" hidden></div>
+  <div id="actions">
+    <button id="replay" type="button" hidden>🔊 再念一次</button>
+    <button id="open" type="button" hidden>開啟連結</button>
+    <button id="close-ar" type="button" hidden>✕ 關閉角色</button>
+  </div>
+  <button id="overlay" type="button">點一下開始</button>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

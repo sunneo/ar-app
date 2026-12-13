@@ -1,0 +1,9 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>轉址中</title>
+<script>
+  // GitHub Pages 沒有路由：把 /<repo>/qrcode/... 或 /<repo>/short/... 轉成 /<repo>/?p=...
+  var m = location.pathname.match(/^(.*?)(\/(?:qrcode|short)\/.*)$/);
+  if (m) location.replace(m[1] + '/?p=' + encodeURIComponent(m[2] + location.search + location.hash));
+  else document.write('找不到頁面');
+</script>
