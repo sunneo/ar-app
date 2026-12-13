@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "maps": [
+    { "prefix": "", "file": "maps/default.json" },
+    { "prefix": "en-", "file": "maps/en.json" }
+  ]
+}
