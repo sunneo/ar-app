@@ -83,11 +83,11 @@ async function handle(input, corners = null) {
 
 function onCode(text, corners) {
   const now = Date.now();
-  idle.poke();
   const isNew = text !== lastCode || now - lastSeen > 3000;
   lastCode = text;
   lastSeen = now;
-  if (isNew) handle(text, corners);
+  // 只有新的 QR 才算「有動靜」；一直對著同一個不動的 QR，30 秒後照樣休眠
+  if (isNew) { idle.poke(); handle(text, corners); }
   else if (arOn && parseTarget(text)?.type !== 'url') arPromise?.then((ar) => ar.updateAnchor(corners));
 }
 
@@ -99,6 +99,8 @@ function sleep(message) {
   scanner.stop();
   idle.stop();
   stopCamera(video);
+  closeAr();
+  lastCode = null;
   overlay.textContent = message;
   overlay.hidden = false;
 }
@@ -125,13 +127,15 @@ async function wake() {
 overlay.addEventListener('click', wake);
 replayBtn.addEventListener('click', () => { idle.poke(); replay?.(); });
 openBtn.addEventListener('click', () => { if (openUrl) window.location.assign(openUrl); });
-closeArBtn.addEventListener('click', () => {
+function closeAr() {
+  if (!arOn) return;
   arOn = false;
   arPromise?.then((ar) => ar.hide());
   document.body.classList.remove('ar-on');
   closeArBtn.hidden = true;
   show('');
-});
+}
+closeArBtn.addEventListener('click', closeAr);
 $('ar').addEventListener('pointerdown', () => idle.poke());
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && running) sleep('已暫停攝影機\n點一下重新啟動');

@@ -83,8 +83,12 @@ export function createSpeaker({ endpoint = '', voices = DEFAULT_VOICES, onError 
       a.src = url;
       const p = a.play();
       if (p && typeof p.then === 'function') {
-        p.then(() => { a.pause(); a.muted = false; a.removeAttribute('src'); URL.revokeObjectURL(url); })
-          .catch(() => { a.muted = false; });
+        // 這個回呼可能晚於下一段聲音開始播放：src 已換掉時不可暫停或清掉它
+        const done = () => {
+          if (a.src === url) { a.pause(); a.muted = false; a.removeAttribute('src'); }
+          URL.revokeObjectURL(url);
+        };
+        p.then(done, done);
       }
     } catch (_) { /* 解鎖失敗不影響之後的播放 */ }
     try {
