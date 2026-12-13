@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>QR code 產生器</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #111; color: #fff; font-family: system-ui, "Noto Sans TC", sans-serif; }
+    main { max-width: 640px; margin: 0 auto; padding: 16px; display: grid; gap: 12px; }
+    h1 { font-size: 1.4rem; margin: 0; }
+    a { color: #9cf; }
+    select, textarea, button { font: inherit; padding: 10px 14px; border-radius: 10px; border: 1px solid #555; background: #222; color: #fff; }
+    textarea { width: 100%; resize: vertical; }
+    button { background: #fff; color: #111; border: 0; }
+    button:disabled { opacity: .4; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    #list { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+    #list li { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: #222; border-radius: 10px; padding: 8px 12px; overflow-wrap: anywhere; }
+    #list button { padding: 4px 10px; flex: none; }
+    #preview { display: grid; gap: 12px; }
+    #preview canvas { width: 100%; height: auto; }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+</head>
+<body>
+  <main>
+    <a href="./">← 回首頁</a>
+    <h1>QR code 產生器</h1>
+    <div class="row"><label for="type">類型</label><select id="type"></select></div>
+    <textarea id="input" rows="4"></textarea>
+    <div class="row"><button id="add" type="button">加入清單</button></div>
+    <div class="row">清單（<span id="count">0</span>）<button id="clear" type="button">清空</button></div>
+    <ul id="list"></ul>
+    <div class="row">
+      <label for="per-page">每頁</label>
+      <select id="per-page"><option value="6">6 個</option><option value="12">12 個</option><option value="1">1 個</option></select>
+      <button id="generate" type="button">一次產生</button>
+      <button id="download" type="button" disabled>下載 PDF</button>
+    </div>
+    <div id="message" role="status"></div>
+    <div id="preview"></div>
+  </main>
+  <script type="module" src="./gen.js"></script>
+</body>
+</html>

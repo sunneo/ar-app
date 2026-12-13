@@ -126,6 +126,10 @@ async function wake() {
 }
 
 overlay.addEventListener('click', wake);
+// 沒帶參數進站時先顯示入口；掃描按鈕本身就是啟動攝影機與聲音所需的點擊
+const home = $('home');
+home.hidden = !!initial;
+$('go-scan').addEventListener('click', () => { home.hidden = true; wake(); });
 replayBtn.addEventListener('click', () => { idle.poke(); replay?.(); });
 openBtn.addEventListener('click', () => { if (openUrl) window.location.assign(openUrl); });
 function closeAr() {

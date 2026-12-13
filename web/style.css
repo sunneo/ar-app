@@ -14,3 +14,7 @@ body.ar-on #ring { display: none; }
 #overlay { z-index: 1; }
 /* 攝影機關閉或啟動失敗時，字幕與按鈕（例如再念一次）仍要按得到 */
 #caption, #actions { z-index: 2; }
+/* 首頁入口 */
+#home { position: fixed; inset: 0; z-index: 3; background: #111; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 16px; padding: 24px; }
+#home button, #home a { width: min(100%, 320px); font: inherit; font-size: 1.3rem; padding: 18px 20px; border: 0; border-radius: 16px; background: #fff; color: #111; text-align: center; text-decoration: none; }
+#actions a { pointer-events: auto; font-size: 1.1rem; padding: 12px 20px; border-radius: 999px; background: #fff; color: #111; text-decoration: none; }

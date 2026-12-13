@@ -13,6 +13,10 @@
 | `/qrcode/ar/3dmodel/{代號}` | 在畫面上顯示 3D 角色（見 `web/models/README.md`） |
 | `/short/{代碼}` | 查 `short-links` 分支後轉到實際網址 |
 
+## 首頁與 QR code 產生器
+
+首頁有兩個入口：掃描 QR code、QR code 產生器（`generate.html`）。產生器可分類型一次加入多行（英文發音可寫 `apple|蘋果`），按「一次產生」後下載 A4 PDF 列印。帶參數的 QR 網址會略過首頁。
+
 ## 短網址
 
 資料在 `short-links` 分支：根目錄 `manifest.json` 依代碼前綴指到 `maps/*.json`。新增方式見 `docs/short-links-sample/README.md`。
