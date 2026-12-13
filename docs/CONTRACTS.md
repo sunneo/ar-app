@@ -41,6 +41,8 @@ then `https://api.mymemory.translated.net/get?q=<word>&langpair=en|zh-TW` when `
 ## camera.js
 `async startCamera(video)` (rear camera, `playsinline muted`, waits for metadata; rejects with an Error whose message is
 Traditional Chinese: permission denied / no camera / insecure context). `stopCamera(video)` stops all tracks.
+`async focusAt(video, {x,y})` (CSS px relative to the video element) asks the track to focus there; resolves `false` when
+the browser exposes no `focusMode` capability (e.g. iOS Safari). `screenToVideoNorm(point, {vw,vh,cw,ch})` is pure.
 
 ## scanner.js
 `createScanner({video, onCode, intervalMs = 200})` -> `{start(), stop()}`. `onCode(text, corners)` is called on EVERY

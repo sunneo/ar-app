@@ -67,9 +67,56 @@ export async function startCamera(video) {
   } catch (_) {
     // 自動播放被擋時 muted+playsinline 通常仍能顯示；不視為失敗
   }
+  const track = videoTrack(video);
+  if (focusModes(track).includes('continuous')) await applyFocus(track, { focusMode: 'continuous' });
+}
+
+// ---- 點一下對焦 ----
+// 只有部分瀏覽器（主要是 Android Chrome）開放對焦控制；iOS Safari 沒有，相機自己自動對焦。
+const REFOCUS_BACK_MS = 3000;
+let focusTimer = 0;
+
+const videoTrack = (video) => video?.srcObject?.getVideoTracks?.()[0] || null;
+const focusModes = (track) => track?.getCapabilities?.().focusMode || [];
+
+async function applyFocus(track, constraint) {
+  try {
+    await track.applyConstraints({ advanced: [constraint] });
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
+// 畫面座標 → video 影格的 0..1 座標（video 以 object-fit: cover 顯示）
+export function screenToVideoNorm(point, { vw, vh, cw, ch }) {
+  const s = Math.max(cw / vw, ch / vh);
+  const unit = (v) => Math.min(1, Math.max(0, v));
+  return {
+    x: unit((point.x - (cw - vw * s) / 2) / (vw * s)),
+    y: unit((point.y - (ch - vh * s) / 2) / (vh * s)),
+  };
+}
+
+// point 是相對於 video 元素的 CSS 像素。回傳是否真的送出了對焦要求。
+export async function focusAt(video, point) {
+  const track = videoTrack(video);
+  const modes = focusModes(track);
+  const mode = ['single-shot', 'continuous'].find((m) => modes.includes(m));
+  if (!mode || !video.videoWidth) return false;
+  const norm = screenToVideoNorm(point, {
+    vw: video.videoWidth, vh: video.videoHeight, cw: video.clientWidth, ch: video.clientHeight,
+  });
+  clearTimeout(focusTimer);
+  const ok = await applyFocus(track, { focusMode: mode, pointsOfInterest: [norm] });
+  if (ok && mode === 'single-shot' && modes.includes('continuous')) {
+    focusTimer = setTimeout(() => applyFocus(track, { focusMode: 'continuous' }), REFOCUS_BACK_MS);
+  }
+  return ok;
 }
 
 export function stopCamera(video) {
+  clearTimeout(focusTimer);
   const stream = video && video.srcObject;
   if (stream && typeof stream.getTracks === 'function') {
     for (const t of stream.getTracks()) {

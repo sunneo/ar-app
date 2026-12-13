@@ -3,7 +3,7 @@ import { parseTarget, pageInput } from './js/router.js';
 import { resolveShort } from './js/shortlink.js';
 import { explain } from './js/dict.js';
 import { createSpeaker } from './js/speech.js';
-import { startCamera, stopCamera } from './js/camera.js';
+import { startCamera, stopCamera, focusAt } from './js/camera.js';
 import { createScanner } from './js/scanner.js';
 import { createIdleWatcher } from './js/motion.js';
 
@@ -142,6 +142,32 @@ function closeAr() {
 }
 closeArBtn.addEventListener('click', closeAr);
 $('ar').addEventListener('pointerdown', () => idle.poke());
+
+// 點一下畫面對焦（拖曳、兩指縮放不算）
+const focusRing = $('focus-ring');
+let tap = null, noFocusTold = false;
+const onCameraView = (el) => el === video || el === $('ar');
+document.addEventListener('pointerdown', (e) => {
+  tap = e.isPrimary && onCameraView(e.target) ? { x: e.clientX, y: e.clientY, t: Date.now() } : null;
+});
+document.addEventListener('pointerup', async (e) => {
+  const from = tap;
+  tap = null;
+  if (!from || !running || !e.isPrimary) return;
+  if (Math.hypot(e.clientX - from.x, e.clientY - from.y) > 10 || Date.now() - from.t > 400) return;
+  idle.poke();
+  const r = video.getBoundingClientRect();
+  if (await focusAt(video, { x: e.clientX - r.left, y: e.clientY - r.top })) {
+    focusRing.style.left = `${e.clientX}px`;
+    focusRing.style.top = `${e.clientY}px`;
+    focusRing.hidden = false;
+    focusRing.getAnimations().forEach((a) => { a.cancel(); a.play(); });
+  } else if (!noFocusTold && caption.hidden) {
+    noFocusTold = true;
+    show('這個瀏覽器不支援點一下對焦，相機會自動對焦');
+    setTimeout(() => { if (caption.textContent.startsWith('這個瀏覽器不支援')) show(''); }, 2500);
+  }
+});
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && running) sleep('已暫停攝影機\n點一下重新啟動');
 });
